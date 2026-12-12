@@ -10,7 +10,7 @@ Quit Gups Code first. If you already installed the nightly from a DMG, move
 the Homebrew copy works. Leave your data in `~/.gups` in place.
 
 ```sh
-brew tap zokiio/gups https://github.com/Zokiio/homebrew-gups.git
+brew tap zokiio/gups https://github.com/Zokiio/gups-code.git
 brew install --cask zokiio/gups/gups-code@nightly
 ```
 
