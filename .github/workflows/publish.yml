@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: "17,47 * * * *"
   workflow_dispatch:
+    inputs:
+      upgrade_from:
+        description: Optional older published nightly version to install before upgrading
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -59,14 +64,37 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
-      - name: Install and remove the public nightly on Apple Silicon
+      - name: Install, verify and remove the public nightly on Apple Silicon
+        env:
+          UPGRADE_FROM: ${{ inputs.upgrade_from }}
+          HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
           set -euo pipefail
           brew tap zokiio/gups "https://github.com/$GITHUB_REPOSITORY.git"
+          cd "$(brew --repository zokiio/gups)"
+          file=Casks/gups-code@nightly.rb
+          version=$(awk -F'"' '/^  version /{print $2}' "$file")
+          if [[ -n "$UPGRADE_FROM" ]]; then
+            python3 -B - <<'PY'
+          import os
+          from pathlib import Path
+          from sync import ROOT, read, render, validate
+          version = os.environ["UPGRADE_FROM"]
+          validate("nightly", version)
+          base = f"{ROOT}/nightly/{version}"
+          cask = render("nightly", version, read(f"{base}/SHA256SUMS").decode(), read(f"{base}/NOTARIZATION"))
+          Path("Casks/gups-code@nightly.rb").write_text(cask)
+          PY
+          fi
           brew install --cask zokiio/gups/gups-code@nightly
+          if [[ -n "$UPGRADE_FROM" ]]; then
+            brew list --cask --versions gups-code@nightly | grep -Fx "gups-code@nightly $UPGRADE_FROM"
+            git restore -- "$file"
+            brew upgrade --cask gups-code@nightly
+          fi
+          brew list --cask --versions gups-code@nightly | grep -Fx "gups-code@nightly $version"
           app="/Applications/Gups Code (Nightly).app"
           codesign --verify --deep --strict "$app"
           spctl --assess --type execute --verbose "$app"
-          brew list --cask --versions gups-code@nightly
           brew uninstall --cask gups-code@nightly
           test ! -e "$app"
