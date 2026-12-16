@@ -1,6 +1,6 @@
 cask "gups-code@nightly" do
-  version "0.1.1-nightly.20261215.64"
-  sha256 "62014904be23d5ce6049be135face809f907de4c17ac6b4c6b5967c2cb039649"
+  version "0.1.1-nightly.20261216.66"
+  sha256 "e1081870a7f9b942d7b59abb304f436063c9c371aaa6090c14b18e742f731b5e"
 
   url "https://releases.gups.ai/code/nightly/#{version}/Gups.Code.Nightly._#{version}_aarch64.dmg"
   name "Gups Code (Nightly)"
