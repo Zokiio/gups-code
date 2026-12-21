@@ -101,6 +101,12 @@ def notes(channel, version):
     token, _, prefix = CHANNELS[channel]
     base = f"{ROOT}/{channel}/{version}"
     sums = read(f"{base}/SHA256SUMS").decode()
+    if any(line.endswith("  release-notes.md") for line in sums.splitlines()):
+        summary = read(f"{base}/release-notes.md")
+        if hashlib.sha256(summary).hexdigest() != checksum(sums, "release-notes.md"):
+            raise ValueError("Invalid release notes checksum")
+        print(summary.decode().strip())
+        print("\n### Downloads\n")
     installers = {
         "aarch64.dmg": "macOS - Apple Silicon",
         "x64.dmg": "macOS - Intel",
