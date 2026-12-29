@@ -59,8 +59,14 @@ jobs:
             tag="desktop-$version"
             if ! gh release view "$tag" >/dev/null 2>&1; then
               python3 -B sync.py "$channel" "$version" > "$RUNNER_TEMP/notes.md"
+              dest="$RUNNER_TEMP/sdk-$channel"
+              python3 -B sdk.py archives "$channel" "$version" "$dest"
+              assets=()
+              if [[ -f "$dest/SDK-SHA256SUMS" ]]; then
+                assets=("$dest"/*.tar.gz "$dest/SDK-SHA256SUMS")
+              fi
               gh release create "$tag" --target releases --title "Gups Code $version" \
-                --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+                --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}" "${assets[@]}"
             fi
           done
 

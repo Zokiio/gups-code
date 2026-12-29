@@ -118,6 +118,7 @@ def notes(channel, version):
     if any(line.endswith("  gups-sdk.tgz") for line in sums.splitlines()):
         checksum(sums, "gups-sdk.tgz")
         print(f"- [TypeScript SDK]({base}/gups-sdk.tgz)")
+        print("- Go and Rust SDK source archives and `SDK-SHA256SUMS` are attached below.")
     for suffix, label in installers.items():
         name = f"{prefix}_{version}_{suffix}"
         if any(line.endswith("  " + name) for line in sums.splitlines()):

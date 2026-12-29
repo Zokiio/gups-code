@@ -1,5 +1,6 @@
 """Prepare a single GitHub-signed SDK update from the published nightly."""
 import base64
+import gzip
 import hashlib
 import io
 import json
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import tarfile
 
+import native
 from sync import ROOT, checksum, read, validate
 
 SDK = Path("packages/gups-sdk")
@@ -19,9 +21,9 @@ QUERY = """mutation($input: CreateCommitOnBranchInput!) {
 }"""
 
 
-def download(version):
-    validate("nightly", version)
-    base = f"{ROOT}/nightly/{version}"
+def download(version, channel="nightly"):
+    validate(channel, version)
+    base = f"{ROOT}/{channel}/{version}"
     sums = read(f"{base}/SHA256SUMS").decode()
     if not any(line.endswith("  " + ASSET) for line in sums.splitlines()):
         return None  # Releases before SDK distribution.
@@ -56,6 +58,30 @@ def changes(old, new):
     }
 
 
+def archives(channel, version, out):
+    files = download(version, channel)
+    if files is None:
+        return
+    generated = native.generate(files, version)
+    out.mkdir(parents=True, exist_ok=True)
+    sums = []
+    for package in (native.GO, native.RUST):
+        path = out / f"{package.name}-{version}.tar.gz"
+        tracked = subprocess.check_output(["git", "ls-files", "-z", "--", package]).decode()
+        with (gzip.GzipFile(path, "wb", mtime=0) as compressed,
+              tarfile.open(fileobj=compressed, mode="w") as archive):
+            for name in sorted(filter(None, tracked.split("\0"))):
+                source = Path(name)
+                if source.is_symlink() or not source.is_file():
+                    raise ValueError(f"Unexpected SDK source: {name}")
+                data = generated[source] if source in generated else source.read_bytes()
+                info = tarfile.TarInfo(f"{package.name}/{source.relative_to(package)}")
+                info.size = len(data)
+                archive.addfile(info, io.BytesIO(data))
+        sums.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n")
+    (out / "SDK-SHA256SUMS").write_text("".join(sums))
+
+
 def main(version):
     if json.loads((SDK / "package.json").read_text())["version"] == version:
         return
@@ -64,14 +90,21 @@ def main(version):
         return
     tracked = subprocess.check_output(["git", "ls-files", "-z", "--", SDK]).decode().split("\0")
     old = {str(Path(path).relative_to(SDK)): Path(path).read_bytes() for path in tracked if path}
+    delta = changes(old, files)
+    for path, data in native.generate(files, version).items():
+        if path.read_bytes() != data:
+            delta["additions"].append({"path": str(path), "contents": base64.b64encode(data).decode()})
     request = {
         "branch": {"repositoryNameWithOwner": os.environ["GITHUB_REPOSITORY"], "branchName": "releases"},
         "expectedHeadOid": os.environ["GITHUB_SHA"],
-        "message": {"headline": f"Publish @gups/sdk {version}"},
-        "fileChanges": changes(old, files),
+        "message": {"headline": f"Publish Gups SDKs {version}"},
+        "fileChanges": delta,
     }
     print(json.dumps({"query": QUERY, "variables": {"input": request}}))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if sys.argv[1] == "archives":
+        archives(sys.argv[2], sys.argv[3], Path(sys.argv[4]))
+    else:
+        main(sys.argv[1])

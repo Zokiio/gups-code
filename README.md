@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://releases.gups.ai/code/"><strong>Download Gups Code</strong></a> ·
   <a href="https://code.gups.ai/docs/getting-started/">Getting started</a> ·
-  <a href="packages/gups-sdk">TypeScript SDK</a> ·
+  <a href="#build-a-client">SDKs</a> ·
   <a href="https://github.com/Zokiio/gups-code/releases">Releases and checksums</a> ·
   <a href="https://github.com/Zokiio/gups-code/issues">Report an issue</a>
 </p>
@@ -30,18 +30,20 @@ to use the repository and agent login on another machine.
 3. Choose **Add project** and open a Git repository. Start a thread, select **New worktree**,
    and pick an agent. Try asking it to check the setup instructions in your README.
 
-## Build a TypeScript client
+## Build a client
 
-Use [`@gups/sdk`](packages/gups-sdk) to connect to a Gups daemon, list projects,
-watch threads, and submit commands. The source here tracks the published nightly.
-The [SDK guide](https://code.gups.ai/docs/sdk/) walks through a first client.
+Connect to an existing daemon, list projects and threads, read history, watch
+updates and submit commands. The SDKs here track the published nightly.
 
-```sh
-git clone https://github.com/Zokiio/gups-code.git
-cd gups-code/packages/gups-sdk
-pnpm install --frozen-lockfile
-pnpm check
-```
+| Language | Get started |
+| --- | --- |
+| [TypeScript](packages/gups-sdk) | [Read projects and watch the catalog](https://code.gups.ai/docs/sdk/) |
+| [Go](packages/gups-sdk-go) | `go get github.com/Zokiio/gups-code/packages/gups-sdk-go@releases` |
+| [Rust](packages/gups-sdk-rust) | `cargo add gups-sdk --git https://github.com/Zokiio/gups-code.git --branch releases` |
+
+The Go and Rust SDKs provide typed core operations and a JSON interface for other
+unary calls. They connect over local sockets, Windows pipes and paired web sessions.
+Desktop pairing, SSH setup and provider sign-in stay in Gups Code.
 
 ## Install the nightly on Apple Silicon
 
