@@ -41,6 +41,12 @@ jobs:
             python3 -B sync.py "$channel"
             [[ -f "$file" ]] || continue
             version=$(awk -F'"' '/^  version /{print $2}' "$file")
+            if [[ "$channel" == nightly ]]; then
+              python3 -B sdk.py "$version" > "$RUNNER_TEMP/sdk.json"
+              if [[ -s "$RUNNER_TEMP/sdk.json" ]]; then
+                gh api graphql --input "$RUNNER_TEMP/sdk.json"
+              fi
+            fi
             if [[ -n $(git status --porcelain -- "$file") ]]; then
               args=()
               if git ls-files --error-unmatch "$file" >/dev/null 2>&1; then

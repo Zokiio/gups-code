@@ -1,0 +1,947 @@
+{
+  "$defs": {
+    "Operation": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "timeout_ms": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "const": "wait_pull_request",
+              "type": "string"
+            },
+            "until": {
+              "$ref": "#/$defs/WorkflowPullRequestUntil"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "url",
+            "until"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "$ref": "#/$defs/WorkflowStoreQuery"
+            },
+            "type": {
+              "const": "store_read",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "query"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "store_write",
+              "type": "string"
+            },
+            "write": {
+              "$ref": "#/$defs/WorkflowStoreWrite"
+            }
+          },
+          "required": [
+            "type",
+            "write"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "save",
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "choices": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "require_reason": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "timeout_ms": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "title": {
+              "type": "string"
+            },
+            "type": {
+              "const": "ask",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "title",
+            "choices"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "duration_ms": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "const": "sleep",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "duration_ms"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "returns": true,
+            "signal": {
+              "type": "string"
+            },
+            "timeout_ms": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "wait",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "signal"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "message": {
+              "$ref": "#/$defs/WorkflowSignal"
+            },
+            "type": {
+              "const": "send_signal",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "message"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "signal": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": {
+              "const": "withdraw_signal",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "signal"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "continue_from": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "prompt": {
+              "type": "string"
+            },
+            "provider": {
+              "$ref": "#/$defs/ProviderKind"
+            },
+            "quiet_ms": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "returns": true,
+            "timeout_ms": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "agent",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "provider",
+            "prompt"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "input": {
+              "type": "string"
+            },
+            "type": {
+              "const": "child",
+              "type": "string"
+            },
+            "version": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "workflow": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "workflow",
+            "version",
+            "input"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "input": {
+              "type": "string"
+            },
+            "project": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": {
+              "const": "invoke",
+              "type": "string"
+            },
+            "version": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "workflow": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "environment",
+            "project",
+            "workflow",
+            "version",
+            "input"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "type": {
+              "const": "pause",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "reason"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "return",
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "type": {
+              "const": "stop",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "reason"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ProviderKind": {
+      "description": "The native codec selected for a thread. Only an admitted root switch changes it.\n`Copilot` drives the GitHub Copilot CLI's SDK server protocol; it is admitted at core\nschema 69 and readers negotiate it as `providers.copilot.v1`.",
+      "enum": [
+        "codex",
+        "claude",
+        "copilot",
+        "antigravity"
+      ],
+      "type": "string"
+    },
+    "RunnerCall": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "operation": {
+          "$ref": "#/$defs/Operation"
+        }
+      },
+      "required": [
+        "name",
+        "operation"
+      ],
+      "type": "object"
+    },
+    "RunnerEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "operation": {
+          "$ref": "#/$defs/Operation"
+        },
+        "output": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunnerOutput"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "operation"
+      ],
+      "type": "object"
+    },
+    "RunnerOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_run": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "child": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "type": "string"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sequence": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "thread": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sequence",
+        "kind",
+        "value"
+      ],
+      "type": "object"
+    },
+    "RunnerRequest": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "program": {
+              "$ref": "#/$defs/WorkflowProgram"
+            },
+            "protocol": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "const": "validate",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "protocol",
+            "program"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "history": {
+              "items": {
+                "$ref": "#/$defs/RunnerEntry"
+              },
+              "type": "array"
+            },
+            "input": {
+              "type": "string"
+            },
+            "program": {
+              "$ref": "#/$defs/WorkflowProgram"
+            },
+            "project": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "protocol": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "run": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "started_at_ms": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "const": "evaluate",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "protocol",
+            "program",
+            "run",
+            "project",
+            "started_at_ms",
+            "input",
+            "history"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "RunnerResponse": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "protocol": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "const": "valid",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "protocol"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "calls": {
+              "items": {
+                "$ref": "#/$defs/RunnerCall"
+              },
+              "type": "array"
+            },
+            "protocol": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "const": "suspend",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "protocol",
+            "calls"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "calls": {
+              "items": {
+                "$ref": "#/$defs/RunnerCall"
+              },
+              "type": "array"
+            },
+            "protocol": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "result": {
+              "type": "string"
+            },
+            "type": {
+              "const": "complete",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "protocol",
+            "calls",
+            "result"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "calls": {
+              "items": {
+                "$ref": "#/$defs/RunnerCall"
+              },
+              "type": "array"
+            },
+            "protocol": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "type": {
+              "const": "stop",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "protocol",
+            "calls",
+            "reason"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "protocol": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "const": "error",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "protocol",
+            "message"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "WorkflowFile": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "source"
+      ],
+      "type": "object"
+    },
+    "WorkflowProgram": {
+      "additionalProperties": false,
+      "properties": {
+        "entry": {
+          "type": "string"
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/WorkflowFile"
+          },
+          "type": "array"
+        },
+        "language": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "language",
+        "entry",
+        "files"
+      ],
+      "type": "object"
+    },
+    "WorkflowPullRequestUntil": {
+      "enum": [
+        "checks",
+        "merged",
+        "closed"
+      ],
+      "type": "string"
+    },
+    "WorkflowSignal": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "$ref": "#/$defs/WorkflowSignalAddress"
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ttl_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "value_json": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "address",
+        "value_json"
+      ],
+      "type": "object"
+    },
+    "WorkflowSignalAddress": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "run": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": {
+              "const": "wait",
+              "type": "string"
+            },
+            "wait": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "run",
+            "wait"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "channel": {
+              "type": "string"
+            },
+            "type": {
+              "const": "channel",
+              "type": "string"
+            },
+            "workflow": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "workflow",
+            "channel"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "channel": {
+              "type": "string"
+            },
+            "type": {
+              "const": "all",
+              "type": "string"
+            },
+            "workflow": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "channel"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "WorkflowStoreChange": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "returns": true,
+        "value_json": {
+          "$ref": "#/$defs/WorkflowStoreValue"
+        }
+      },
+      "required": [
+        "key",
+        "value_json"
+      ],
+      "type": "object"
+    },
+    "WorkflowStoreKey": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "returns": true
+      },
+      "required": [
+        "key"
+      ],
+      "type": "object"
+    },
+    "WorkflowStoreQuery": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "keys": {
+              "items": {
+                "$ref": "#/$defs/WorkflowStoreKey"
+              },
+              "type": "array"
+            },
+            "type": {
+              "const": "keys",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "keys"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "after": {
+              "type": "string"
+            },
+            "limit": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "prefix": {
+              "type": "string"
+            },
+            "returns": true,
+            "type": {
+              "const": "entries",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "prefix",
+            "limit"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "WorkflowStoreValue": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "WorkflowStoreWrite": {
+      "additionalProperties": false,
+      "properties": {
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/WorkflowStoreChange"
+          },
+          "type": "array"
+        },
+        "expected_revision": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "changes"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/RunnerRequest"
+    },
+    {
+      "$ref": "#/$defs/RunnerResponse"
+    }
+  ],
+  "properties": {
+    "protocol": {
+      "const": 1
+    }
+  },
+  "title": "Gups workflow runner v1",
+  "type": "object"
+}

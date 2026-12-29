@@ -115,6 +115,9 @@ def notes(channel, version):
         "amd64.deb": "Linux - Debian / Ubuntu",
     }
     print(f"[SHA-256 checksums]({base}/SHA256SUMS)\n")
+    if any(line.endswith("  gups-sdk.tgz") for line in sums.splitlines()):
+        checksum(sums, "gups-sdk.tgz")
+        print(f"- [TypeScript SDK]({base}/gups-sdk.tgz)")
     for suffix, label in installers.items():
         name = f"{prefix}_{version}_{suffix}"
         if any(line.endswith("  " + name) for line in sums.splitlines()):

@@ -11,6 +11,7 @@
 <p align="center">
   <a href="https://releases.gups.ai/code/"><strong>Download Gups Code</strong></a> ·
   <a href="https://code.gups.ai/docs/getting-started/">Getting started</a> ·
+  <a href="packages/gups-sdk">TypeScript SDK</a> ·
   <a href="https://github.com/Zokiio/gups-code/releases">Releases and checksums</a> ·
   <a href="https://github.com/Zokiio/gups-code/issues">Report an issue</a>
 </p>
@@ -28,6 +29,19 @@ to use the repository and agent login on another machine.
    on the machine where it will run. In Gups Code, check **Settings → Providers**.
 3. Choose **Add project** and open a Git repository. Start a thread, select **New worktree**,
    and pick an agent. Try asking it to check the setup instructions in your README.
+
+## Build a TypeScript client
+
+Use [`@gups/sdk`](packages/gups-sdk) to connect to a Gups daemon, list projects,
+watch threads, and submit commands. The source here tracks the published nightly.
+The [SDK guide](https://code.gups.ai/docs/sdk/) walks through a first client.
+
+```sh
+git clone https://github.com/Zokiio/gups-code.git
+cd gups-code/packages/gups-sdk
+pnpm install --frozen-lockfile
+pnpm check
+```
 
 ## Install the nightly on Apple Silicon
 
