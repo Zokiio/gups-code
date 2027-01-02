@@ -1,4 +1,5 @@
 export * from "./generated/protocol";
+export * from "./preview-automation";
 export * from "./transport";
 export * from "./client";
 export * from "./helpers";

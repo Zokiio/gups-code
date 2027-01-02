@@ -23,6 +23,8 @@ const optInFeatures: ReadonlyMap<string, number> = new Map([
   [wire.CACHE_PRICING_FEATURE, wire.CACHE_PRICING_MINOR],
   [wire.REPORTED_MODEL_FEATURE, wire.REPORTED_MODEL_MINOR],
   [wire.SCHEDULES_FEATURE, wire.SCHEDULES_MINOR],
+  [wire.PREVIEW_AUTOMATION_FEATURE, wire.PREVIEW_AUTOMATION_MINOR],
+  [wire.SCHEDULE_WEBHOOKS_FEATURE, wire.SCHEDULE_WEBHOOKS_MINOR],
   [wire.TURN_ITEM_DETAILS_FEATURE, wire.TURN_ITEM_DETAILS_MINOR],
   [wire.CATALOG_WATCH_RESUME_FEATURE, wire.CATALOG_WATCH_RESUME_MINOR],
   [wire.PROVIDER_HISTORY_FEATURE, wire.PROVIDER_HISTORY_MINOR],
@@ -55,6 +57,7 @@ const optInFeatures: ReadonlyMap<string, number> = new Map([
   [wire.PULL_REQUEST_DETAILS_V2_FEATURE, wire.PULL_REQUEST_DETAILS_V2_MINOR],
   [wire.ANTIGRAVITY_FEATURE, wire.ANTIGRAVITY_MINOR],
   [wire.ANTIGRAVITY_QUESTIONS_FEATURE, wire.ANTIGRAVITY_QUESTIONS_MINOR],
+  [wire.ANTIGRAVITY_DELEGATION_FEATURE, wire.ANTIGRAVITY_DELEGATION_MINOR],
   [wire.ANTIGRAVITY_AUTO_FEATURE, wire.ANTIGRAVITY_AUTO_MINOR],
   [wire.ANTIGRAVITY_CHILDREN_FEATURE, wire.ANTIGRAVITY_CHILDREN_MINOR],
   [wire.ANTIGRAVITY_MAINTENANCE_FEATURE, wire.ANTIGRAVITY_MAINTENANCE_MINOR],
@@ -91,6 +94,8 @@ const optInFeatures: ReadonlyMap<string, number> = new Map([
   [wire.RELAY_FEATURE, wire.RELAY_MINOR],
   [wire.GUEST_RELAY_FEATURE, wire.GUEST_RELAY_MINOR],
   [wire.GUEST_RELAY_CHOICE_FEATURE, wire.GUEST_RELAY_CHOICE_MINOR],
+  [wire.GUEST_QUEUED_CANCEL_FEATURE, wire.GUEST_QUEUED_CANCEL_MINOR],
+  [wire.GUEST_ATTACHMENTS_FEATURE, wire.GUEST_ATTACHMENTS_MINOR],
   [wire.MANAGED_BY_FEATURE, wire.MANAGED_BY_MINOR],
   [wire.PAIRING_LOOKUP_FEATURE, wire.PAIRING_LOOKUP_MINOR],
   [wire.PEER_LINK_ACCESS_FEATURE, wire.PEER_LINK_ACCESS_MINOR],
@@ -118,14 +123,14 @@ const optInFeatures: ReadonlyMap<string, number> = new Map([
   [wire.SOURCE_CONTROL_REPOSITORIES_FEATURE, wire.SOURCE_CONTROL_REPOSITORIES_MINOR],
 ]);
 
-type ExecutionOptIn = "secret_requests" | "html_render" | "worktree_reads" | "pull_request_reads" | "pull_request_writes" | "issue_tools" | "schedule_tools" | "workflow_tools" | "antigravity_questions";
+type ExecutionOptIn = "secret_requests" | "html_render" | "worktree_reads" | "pull_request_reads" | "pull_request_writes" | "issue_tools" | "schedule_tools" | "workflow_tools" | "browser_tools" | "antigravity_questions";
 
 function executionOptedIn(execution: RunExecution, flag: ExecutionOptIn): boolean {
   if (flag === "antigravity_questions") {
     return execution.provider === "common" && execution.execution.kind === "antigravity" && execution.execution.questions;
   }
   if (execution.provider === "common") return execution.execution[flag] === true;
-  return flag !== "workflow_tools" && execution[flag] === true;
+  return flag !== "browser_tools" && flag !== "workflow_tools" && execution[flag] === true;
 }
 
 function executionServiceTier(execution: RunExecution): boolean {
@@ -139,27 +144,37 @@ function commandCarriesExecutionFlag(command: Command, flag: ExecutionOptIn): bo
       && ["set_base", "set_reviewer_logins", "rerun_workflow"].includes(command.request.action.kind));
 }
 
-function commandCarriesExecution(command: Command, carries: (execution: RunExecution) => boolean): boolean {
+function submittedExecution(command: Command): RunExecution | undefined {
   switch (command.type) {
     case "send_turn":
     case "send_file_context":
     case "continue_run":
     case "enqueue_turn":
     case "enqueue_file_context":
-      return carries(command.execution);
+      return command.execution;
     case "answer_question":
-      return command.message_turn != null && carries(command.message_turn.execution);
+      return command.message_turn?.execution;
     case "restart_turn":
-      return carries(command.replacement.execution);
+      return command.replacement.execution;
     case "save_schedule":
-      return carries(command.draft.execution);
+      return command.draft.execution;
+    case "send_content_turn":
+      return command.request.execution;
+    case "send_provider_turn":
+      return command.plan.execution;
+    default:
+      return undefined;
+  }
+}
+
+function commandCarriesExecution(command: Command, carries: (execution: RunExecution) => boolean): boolean {
+  switch (command.type) {
     case "send_content_turn":
     case "recover_content_goal": {
       const request = command.type === "send_content_turn" ? command.request : command.observed.request;
       return carries(request.execution)
         || (request.context != null && carries(request.context.execution));
     }
-    case "send_provider_turn":
     case "rollback_thread":
       return carries(command.plan.execution);
     case "recover_provider_handoff":
@@ -175,8 +190,10 @@ function commandCarriesExecution(command: Command, carries: (execution: RunExecu
     case "cancel_task_run":
     case "acknowledge_task_completion":
       return carries(command.parent.execution);
-    default:
-      return false;
+    default: {
+      const execution = submittedExecution(command);
+      return execution !== undefined && carries(execution);
+    }
   }
 }
 
@@ -200,6 +217,17 @@ function callCommand(call: Call): Command | undefined {
     default:
       return undefined;
   }
+}
+
+function requiresAntigravityDelegation(call: Call): boolean {
+  if (call.type !== "submit" && !(call.type === "workspace" && call.call.type === "hold_worktree_setup_send")) return false;
+  const command = callCommand(call);
+  if (!command) return false;
+  if (command.type === "delegate_task_target" && command.target.provider === "antigravity") return true;
+  const delegate = command.type === "delegate_task" || command.type === "delegate_task_target";
+  const run = delegate ? command.request.parent.execution : submittedExecution(command);
+  return run?.provider === "common" && run.execution.kind === "antigravity"
+    && (delegate || run.execution.task_tools?.startsWith("local_") === true);
 }
 
 function requiresAuto(call: Call, provider: "antigravity" | "copilot"): boolean {
@@ -395,7 +423,13 @@ function optInFeature(call: Call): string | undefined {
   if (call.type === "watch_command_output" && call.display) return wire.COMMAND_DISPLAY_FEATURE;
   if (call.type === "workflows") return wire.WORKFLOWS_FEATURE;
   if (call.type === "settle") return wire.SETTLE_CONSENTS_FEATURE;
+  if (call.type === "guest_attachment_read" || call.type === "guest_attachment_promote") {
+    return wire.GUEST_ATTACHMENTS_FEATURE;
+  }
   if (call.type === "guest_share_change" || call.type === "guest_share_receipt") {
+    if (call.request.operation.type === "answer" && call.request.operation.queue != null) {
+      return wire.GUEST_QUEUED_CANCEL_FEATURE;
+    }
     return call.request.operation.type === "stop" ? wire.GUEST_SHARE_CHANGES_FEATURE : wire.GUEST_SHARING_FEATURE;
   }
   if (call.type === "guest_share_link" && call.guest_relay) return wire.GUEST_RELAY_CHOICE_FEATURE;
@@ -663,9 +697,9 @@ type BackgroundPageCall = Extract<Call, { type: "background_page" }>;
 type StopOwnersRequest = Extract<Extract<Command, { type: "background" }>["request"], { kind: "stop_owners" }>;
 type ChildStopCursor = Extract<NonNullable<BackgroundPageCall["after"]>, { section: "child_stops" }>;
 
-export type StreamingCall = Extract<Call, { type: "watch" | "terminal_attach" | "watch_terminals" | "watch_command_output" | "watch_prompt_suggestion" | "watch_startup_phase" | "watch_document" | "watch_resource_telemetry" | "watch_usage_limit_sources" | "watch_environment_themes" | "watch_environment_name" | "watch_environment_machine" | "watch_access" | "watch_guest_shares" | "watch_desktop_updates" | "watch_daemon_update" | "watch_loopback_tunnel" | "watch_port_forward_leases" }> | (Extract<Call, { type: "workspace" }> & { call: Extract<Extract<Call, { type: "workspace" }>["call"], { type: "watch" | "watch_projects" | "watch_project_clone" | "watch_project_clones" | "watch_thread_issue_sync" }> });
+export type StreamingCall = Extract<Call, { type: "preview_host_attach" | "watch" | "terminal_attach" | "watch_terminals" | "watch_command_output" | "watch_prompt_suggestion" | "watch_startup_phase" | "watch_document" | "watch_resource_telemetry" | "watch_usage_limit_sources" | "watch_environment_themes" | "watch_environment_name" | "watch_environment_machine" | "watch_access" | "watch_guest_shares" | "watch_desktop_updates" | "watch_daemon_update" | "watch_loopback_tunnel" | "watch_port_forward_leases" }> | (Extract<Call, { type: "workspace" }> & { call: Extract<Extract<Call, { type: "workspace" }>["call"], { type: "watch" | "watch_projects" | "watch_project_clone" | "watch_project_clones" | "watch_thread_issue_sync" }> });
 export type UnaryCall = Exclude<Call, StreamingCall>;
-export type StreamItem = Extract<ServerFrame, { frame: "item" | "workspace_item" | "project_clones_item" | "thread_issue_sync_item" | "terminal_item" | "terminal_activity" | "terminal_list_changed" | "command_output" | "prompt_suggestion" | "startup_phase" | "document_changed" | "resource_telemetry" | "usage_limit_sources_item" | "environment_themes" | "environment_name" | "environment_machine" | "access_changed" | "guest_shares" | "desktop_update_event" | "daemon_update_state" | "loopback_tunnel_state" | "port_forward_lease_update" }>;
+export type StreamItem = Extract<ServerFrame, { frame: "preview_host_attached" | "preview_automation_request" | "item" | "workspace_item" | "project_clones_item" | "thread_issue_sync_item" | "terminal_item" | "terminal_activity" | "terminal_list_changed" | "command_output" | "prompt_suggestion" | "startup_phase" | "document_changed" | "resource_telemetry" | "usage_limit_sources_item" | "environment_themes" | "environment_name" | "environment_machine" | "access_changed" | "guest_shares" | "desktop_update_event" | "daemon_update_state" | "loopback_tunnel_state" | "port_forward_lease_update" }>;
 export class CommandOutputLaggedError extends Error { constructor() { super("Command output subscriber lagged; subscribe again for a replacement"); } }
 /** A document watch lost revision continuity. Open a new watch for current state. */
 export class DocumentWatchGapError extends Error {
@@ -808,6 +842,7 @@ export class GupsClient {
   private desktopUpdateStreams = new Set<number>();
   private daemonUpdateStreams = new Set<number>();
   private workspaceStreams = new Map<number, "project_clones_item" | "thread_issue_sync_item">();
+  private previewStreams = new Map<number, "attaching" | "attached">();
   private tunnelStreams = new Map<number, "loopback_tunnel_state" | "port_forward_lease_update">();
   private documentStreams = new Map<number, { namespace: string; revision: number | null }>();
   private retired = new Set<number>();
@@ -870,6 +905,10 @@ export class GupsClient {
     return this.antigravityNegotiated()
       && this.featureNegotiated(wire.PROVIDER_MAINTENANCE_FEATURE, wire.MAINTENANCE_MINOR)
       && this.featureNegotiated(wire.ANTIGRAVITY_MAINTENANCE_FEATURE, wire.ANTIGRAVITY_MAINTENANCE_MINOR);
+  }
+  antigravityDelegationNegotiated(): boolean {
+    return this.antigravityNegotiated() && this.tasksToolsNegotiated()
+      && this.featureNegotiated(wire.ANTIGRAVITY_DELEGATION_FEATURE, wire.ANTIGRAVITY_DELEGATION_MINOR);
   }
   antigravityAutoNegotiated(): boolean {
     return this.antigravityNegotiated()
@@ -954,6 +993,14 @@ export class GupsClient {
   /** Whether a thread can be shared, its guest answered and every share watched on this connection. */
   guestSharingNegotiated(): boolean {
     return this.guestShareChangesNegotiated() && this.featureNegotiated(wire.GUEST_SHARING_FEATURE, wire.GUEST_SHARING_MINOR);
+  }
+  guestQueuedCancelNegotiated(): boolean {
+    return this.guestSharingNegotiated()
+      && this.featureNegotiated(wire.GUEST_QUEUED_CANCEL_FEATURE, wire.GUEST_QUEUED_CANCEL_MINOR);
+  }
+  guestAttachmentsNegotiated(): boolean {
+    return this.guestSharingNegotiated()
+      && this.featureNegotiated(wire.GUEST_ATTACHMENTS_FEATURE, wire.GUEST_ATTACHMENTS_MINOR);
   }
   relayNegotiated(): boolean {
     return this.featureNegotiated(wire.RELAY_FEATURE, wire.RELAY_MINOR);
@@ -1104,6 +1151,14 @@ export class GupsClient {
 
   issueAgentToolsNegotiated(): boolean {
     return this.featureNegotiated(wire.ISSUE_AGENT_TOOLS_FEATURE, wire.ISSUE_AGENT_TOOLS_MINOR);
+  }
+
+  previewAutomationNegotiated(): boolean {
+    return this.featureNegotiated(wire.PREVIEW_AUTOMATION_FEATURE, wire.PREVIEW_AUTOMATION_MINOR);
+  }
+  scheduleWebhooksNegotiated(): boolean {
+    return this.featureNegotiated(wire.SCHEDULES_FEATURE, wire.SCHEDULES_MINOR)
+      && this.featureNegotiated(wire.SCHEDULE_WEBHOOKS_FEATURE, wire.SCHEDULE_WEBHOOKS_MINOR);
   }
 
   scheduleAgentToolsNegotiated(): boolean {
@@ -1426,6 +1481,12 @@ export class GupsClient {
           if (options.requiredFeatures?.includes(wire.GUEST_SHARING_FEATURE) && !client.guestSharingNegotiated()) {
             throw new Error("Guest sharing requires owner changes");
           }
+          if (options.requiredFeatures?.includes(wire.GUEST_QUEUED_CANCEL_FEATURE) && !client.guestQueuedCancelNegotiated()) {
+            throw new Error("Guest queued cancel requires guest sharing");
+          }
+          if (options.requiredFeatures?.includes(wire.GUEST_ATTACHMENTS_FEATURE) && !client.guestAttachmentsNegotiated()) {
+            throw new Error("Guest attachments require guest sharing");
+          }
           if ((options.requiredFeatures?.includes(wire.ISSUES_STANDALONE_FEATURE) && !client.issuesStandaloneNegotiated()) ||
               (options.requiredFeatures?.includes(wire.ISSUES_GIT_HOSTS_FEATURE) && !client.issuesGitHostsNegotiated()) ||
               (options.requiredFeatures?.includes(wire.ISSUES_JIRA_FEATURE) && !client.issuesJiraNegotiated())) {
@@ -1439,6 +1500,9 @@ export class GupsClient {
           }
           if (options.requiredFeatures?.includes(wire.THREAD_FAMILY_FEATURE) && !client.threadFamilyNegotiated()) {
             throw threadFamilyMissing();
+          }
+          if (options.requiredFeatures?.includes(wire.ANTIGRAVITY_DELEGATION_FEATURE) && !client.antigravityDelegationNegotiated()) {
+            throw new Error("Antigravity delegation requires negotiated Antigravity and task tools");
           }
           if (options.requiredFeatures?.includes(wire.ANTIGRAVITY_AUTO_FEATURE) && !client.antigravityAutoNegotiated()) {
             throw new Error("Antigravity Auto requires negotiated runtime policy and provider instances");
@@ -1545,7 +1609,15 @@ export class GupsClient {
     }
   }
   private optInCallError(call: Call): RemoteError | undefined {
+    if (!this.previewAutomationNegotiated() && (call.type === "preview_host_attach"
+      || call.type === "preview_host_respond" || requiresExecutionFlag(call, "browser_tools"))) {
+      return missingCapability(wire.PREVIEW_AUTOMATION_FEATURE, wire.PREVIEW_AUTOMATION_MINOR);
+    }
     const command = callCommand(call);
+    if (command?.type === "save_schedule" && command.draft.trigger.kind === "webhook"
+      && !this.scheduleWebhooksNegotiated()) {
+      return missingCapability(wire.SCHEDULE_WEBHOOKS_FEATURE, wire.SCHEDULE_WEBHOOKS_MINOR);
+    }
     if (command && "expected_binding" in command && command.expected_binding != null && !this.turnBindingNegotiated()) {
       return missingCapability(wire.TURN_BINDING_FEATURE, wire.TURN_BINDING_MINOR);
     }
@@ -1571,6 +1643,9 @@ export class GupsClient {
     if ((call.type === "provider_maintenance" || call.type === "update_provider")
       && call.provider === "antigravity" && !this.antigravityMaintenanceNegotiated()) {
       return missingCapability(wire.ANTIGRAVITY_MAINTENANCE_FEATURE, wire.ANTIGRAVITY_MAINTENANCE_MINOR);
+    }
+    if (!this.antigravityDelegationNegotiated() && requiresAntigravityDelegation(call)) {
+      return missingCapability(wire.ANTIGRAVITY_DELEGATION_FEATURE, wire.ANTIGRAVITY_DELEGATION_MINOR);
     }
     if (!this.antigravityAutoNegotiated() && requiresAuto(call, "antigravity")) {
       return missingCapability(wire.ANTIGRAVITY_AUTO_FEATURE, wire.ANTIGRAVITY_AUTO_MINOR);
@@ -1639,6 +1714,10 @@ export class GupsClient {
       ? this.guestShareChangesNegotiated()
       : feature === wire.GUEST_SHARING_FEATURE
       ? this.guestSharingNegotiated()
+      : feature === wire.GUEST_QUEUED_CANCEL_FEATURE
+      ? this.guestQueuedCancelNegotiated()
+      : feature === wire.GUEST_ATTACHMENTS_FEATURE
+      ? this.guestAttachmentsNegotiated()
       : feature === wire.ISSUES_JIRA_FEATURE
       ? this.issuesJiraNegotiated()
       : feature === wire.COPILOT_ASSISTED_PERMISSIONS_FEATURE
@@ -1685,7 +1764,7 @@ export class GupsClient {
   call(call: UnaryCall, signal?: AbortSignal): Promise<Reply>;
   call(call: Call, signal?: AbortSignal): Promise<Reply> | Subscription {
     if (signal?.aborted) return Promise.reject(abortReason(signal));
-    if (call.type === "watch_usage_limit_sources" || call.type === "watch_environment_name" || call.type === "watch_environment_machine" || call.type === "watch_access"
+    if (call.type === "preview_host_attach" || call.type === "watch_usage_limit_sources" || call.type === "watch_environment_name" || call.type === "watch_environment_machine" || call.type === "watch_access"
       || call.type === "watch_guest_shares" || call.type === "watch_desktop_updates" || call.type === "watch_daemon_update" || call.type === "watch_command_output"
       || (call.type === "workspace" && call.call.type === "watch_thread_issue_sync")) return this.stream(call);
     const optInError = this.optInCallError(call);
@@ -1693,6 +1772,17 @@ export class GupsClient {
     if (call.type === "guest_share_status" && (![call.environment, call.epoch, call.thread, call.project].every(canonicalGuestId)
       || (call.exact != null && !canonicalGuestId(call.exact)))) {
       return Promise.reject(new RemoteError({ code: "invalid", message: "Invalid guest share ID" }));
+    }
+    if (call.type === "guest_attachment_read" || call.type === "guest_attachment_promote") {
+      const ids = call.type === "guest_attachment_read"
+        ? [call.environment, call.epoch, call.project, call.thread, call.share, call.message, call.attachment]
+        : [call.environment, call.epoch, call.project, call.thread, call.share, call.message];
+      if (!ids.every(canonicalGuestId) || (call.type === "guest_attachment_read" && (!Number.isSafeInteger(call.offset) || call.offset < 0))) {
+        return Promise.reject(new RemoteError({ code: "invalid", message: "Invalid guest attachment request" }));
+      }
+      if (call.environment !== this.welcome.environment || call.epoch !== this.welcome.store_epoch) {
+        return Promise.reject(new RemoteError({ code: "invalid", message: "Guest share context changed" }));
+      }
     }
     if (call.type === "guest_share_preview" || call.type === "guest_share_link") {
       const row = call.type === "guest_share_link" ? call.id : call.before;
@@ -1711,8 +1801,13 @@ export class GupsClient {
       if (environment !== this.welcome.environment || (call.type === "guest_share_change" && epoch !== this.welcome.store_epoch)) {
         return Promise.reject(new RemoteError({ code: "invalid", message: "Guest share context changed" }));
       }
-      if (operation.type === "answer" && !canonicalGuestId(operation.message)) {
-        return Promise.reject(new RemoteError({ code: "invalid", message: "Invalid guest share ID" }));
+      if (operation.type === "answer") {
+        if (!canonicalGuestId(operation.message) || (operation.queue != null && !canonicalGuestId(operation.queue))) {
+          return Promise.reject(new RemoteError({ code: "invalid", message: "Invalid guest share ID" }));
+        }
+        if (!operation.accepted && operation.queue != null) {
+          return Promise.reject(new RemoteError({ code: "invalid", message: "A dismissed guest message cannot name a queued turn" }));
+        }
       }
       if (operation.type === "share") {
         const { expected, terms } = operation;
@@ -2953,6 +3048,7 @@ export class GupsClient {
     if (usageLimitSources) this.usageLimitSourceStreams.add(id);
     if (cloneWatch) this.workspaceStreams.set(id, "project_clones_item");
     if (issueSync) this.workspaceStreams.set(id, "thread_issue_sync_item");
+    if (call.type === "preview_host_attach") this.previewStreams.set(id, "attaching");
     if (tunnelFrame) this.tunnelStreams.set(id, tunnelFrame);
     if (call.type === "watch_resource_telemetry") this.telemetryStreams.add(id);
     if (call.type === "watch_document") this.documentStreams.set(id, { namespace: call.namespace, revision: null });
@@ -2964,7 +3060,7 @@ export class GupsClient {
       if (watch) watch.phase = "cancelled";
       if (this.documentStreams.has(id)) return this.cancelDocument(id);
       this.watches.delete(watch?.id ?? id);
-      if (this.tunnelStreams.delete(id)) { this.retired.add(id); this.pending.delete(id); }
+      if (this.previewStreams.delete(id) || this.tunnelStreams.delete(id)) { this.retired.add(id); this.pending.delete(id); }
       if (this.themeStreams.delete(id)) { this.retired.add(id); this.pending.delete(id); }
       if (this.environmentNameStreams.delete(id)) { this.retired.add(id); this.pending.delete(id); }
       if (this.environmentMachineStreams.delete(id)) { this.retired.add(id); this.pending.delete(id); }
@@ -2977,9 +3073,10 @@ export class GupsClient {
       if (this.commandStreams.delete(id)) { this.retired.add(id); this.pending.delete(id); }
       if (this.workspaceStreams.delete(id)) { this.retired.add(id); this.pending.delete(id); }
       await this.send({ frame: "cancel", body: { id: watch?.id ?? id } });
-    }, themes ? 4 : tunnelFrame || cloneWatch || issueSync ? 64 : call.type === "watch_command_output" ? 1 : call.type === "watch_startup_phase" ? 16 : Infinity,
+    }, call.type === "preview_host_attach" ? 9 : themes ? 4 : tunnelFrame || cloneWatch || issueSync ? 64 : call.type === "watch_command_output" ? 1 : call.type === "watch_startup_phase" ? 16 : Infinity,
     terminals || usageLimitSources || environmentName || environmentMachine || access || guestShares || call.type === "watch_prompt_suggestion" || call.type === "watch_resource_telemetry" || (call.type === "watch_command_output" && !!call.display),
-    cloneWatch ? () => new Error("Project clone watch lagged; subscribe again for a reset")
+    call.type === "preview_host_attach" ? () => new Error("Preview host fell behind")
+      : cloneWatch ? () => new Error("Project clone watch lagged; subscribe again for a reset")
       : issueSync ? () => new Error("Linked issue sync fell behind. Open a new subscription.")
       : tunnelFrame ? () => new Error("Loopback tunnel watch lagged") : themes ? item => {
       if (item.frame !== "environment_themes") return new Error("Expected environment themes update");
@@ -2992,7 +3089,7 @@ export class GupsClient {
     if (call.type === "watch") { watch = { phase: "watching", id, call, sub }; this.watches.set(id, watch); }
     this.pending.set(id, sub);
     this.send({ frame: "call", body: { id, call } }).catch(error => {
-      this.pending.delete(id); this.themeStreams.delete(id); this.environmentNameStreams.delete(id); this.environmentMachineStreams.delete(id); this.accessStreams.delete(id); this.guestShareStreams.delete(id); this.desktopUpdateStreams.delete(id); this.daemonUpdateStreams.delete(id); this.workspaceStreams.delete(id); this.tunnelStreams.delete(id); this.documentStreams.delete(id); this.startupPhaseStreams.delete(id); this.commandStreams.delete(id); sub.end(error);
+      this.pending.delete(id); this.themeStreams.delete(id); this.environmentNameStreams.delete(id); this.environmentMachineStreams.delete(id); this.accessStreams.delete(id); this.guestShareStreams.delete(id); this.desktopUpdateStreams.delete(id); this.daemonUpdateStreams.delete(id); this.workspaceStreams.delete(id); this.previewStreams.delete(id); this.tunnelStreams.delete(id); this.documentStreams.delete(id); this.startupPhaseStreams.delete(id); this.commandStreams.delete(id); sub.end(error);
     });
     return sub;
   }
@@ -3021,6 +3118,18 @@ export class GupsClient {
       const pending = this.pending.get(frame.body.id);
       if (!pending) throw new Error("Unknown call ID");
       const watch = this.watches.get(frame.body.id);
+      if (frame.frame === "preview_host_attached" || frame.frame === "preview_automation_request") {
+        const expected = frame.frame === "preview_host_attached" ? "attaching" : "attached";
+        if (this.previewStreams.get(frame.body.id) !== expected || !(pending instanceof Subscription)) {
+          throw new Error("Invalid preview host stream binding");
+        }
+        this.previewStreams.set(frame.body.id, "attached");
+        pending.push(frame);
+        return;
+      }
+      if (this.previewStreams.has(frame.body.id) && frame.frame !== "error" && frame.frame !== "end") {
+        throw new Error("Unexpected preview host frame");
+      }
       if (frame.frame === "loopback_tunnel_state" || frame.frame === "port_forward_lease_update") {
         if (this.tunnelStreams.get(frame.body.id) !== frame.frame || !(pending instanceof Subscription)) {
           throw new Error("Invalid loopback tunnel stream binding");
@@ -3194,6 +3303,7 @@ export class GupsClient {
       this.desktopUpdateStreams.delete(frame.body.id);
       this.daemonUpdateStreams.delete(frame.body.id);
       this.workspaceStreams.delete(frame.body.id);
+      this.previewStreams.delete(frame.body.id);
       this.tunnelStreams.delete(frame.body.id);
       this.documentStreams.delete(frame.body.id);
       this.telemetryStreams.delete(frame.body.id);
@@ -3221,7 +3331,7 @@ export class GupsClient {
   }
   private fail(error: Error) {
     this.usageLimitSourceStreams.clear();
-    this.tunnelStreams.clear(); this.themeStreams.clear(); this.environmentNameStreams.clear(); this.environmentMachineStreams.clear(); this.accessStreams.clear(); this.guestShareStreams.clear(); this.desktopUpdateStreams.clear(); this.daemonUpdateStreams.clear(); this.workspaceStreams.clear(); this.watches.clear(); this.retired.clear(); this.cancelledWorkspace.clear(); this.cancelledWorkspaceEvicted = 0; this.commandStreams.clear(); this.suggestionStreams.clear(); this.startupPhaseStreams.clear(); this.documentStreams.clear();
+    this.previewStreams.clear(); this.tunnelStreams.clear(); this.themeStreams.clear(); this.environmentNameStreams.clear(); this.environmentMachineStreams.clear(); this.accessStreams.clear(); this.guestShareStreams.clear(); this.desktopUpdateStreams.clear(); this.daemonUpdateStreams.clear(); this.workspaceStreams.clear(); this.watches.clear(); this.retired.clear(); this.cancelledWorkspace.clear(); this.cancelledWorkspaceEvicted = 0; this.commandStreams.clear(); this.suggestionStreams.clear(); this.startupPhaseStreams.clear(); this.documentStreams.clear();
     this.closed = true;
     this.removers.splice(0).forEach(remove => remove());
     for (const pending of this.pending.values()) { if (pending instanceof Subscription) pending.end(error); else pending.reject(error); }
@@ -3282,7 +3392,7 @@ export function withSnapshotChanges(hello: Hello): Hello {
 function executionEnablesCopilotTools(value: Record<string, unknown>): boolean {
   return (typeof value.task_tools === "string" && value.task_tools !== "disabled")
     || value.worktree_reads === true || value.pull_request_reads === true || value.pull_request_writes === true
-    || value.issue_tools === true || value.schedule_tools === true || value.workflow_tools === true;
+    || value.issue_tools === true || value.schedule_tools === true || value.workflow_tools === true || value.browser_tools === true;
 }
 
 const enabledTaskTools = (value: unknown): boolean => {

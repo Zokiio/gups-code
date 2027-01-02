@@ -205,13 +205,27 @@ function hex(bytes: Uint8Array) {
   return Array.from(bytes, x => x.toString(16).padStart(2, "0")).join("");
 }
 
+async function webhookKey(prefix: "gups_wh_" | "gups_sh_") {
+  const key = prefix + hex(crypto.getRandomValues(new Uint8Array(32)));
+  return { key, digest: await sha256Hex(new TextEncoder().encode(key)) };
+}
+
+export function scheduleWebhookPath(schedule: string) {
+  return "/api/web/schedules/" + canonicalUuid(schedule);
+}
+
+/** Keep the key with the sender. Only trigger belongs in a schedule draft. */
+export async function createScheduleWebhook() {
+  const { key, digest } = await webhookKey("gups_sh_");
+  return { key, trigger: { kind: "webhook" as const, digest } };
+}
+
 /** Save the key privately before submitting just the action. Rotation replaces the previous key. */
 export async function createWorkflowWebhook(definition: WebhookVersion) {
   const { project, name, revision, active_version, draft_version } = definition;
   const path = workflowWebhookPath(definition);
   if (active_version !== draft_version) throw new RequestNotSentError("Activate the draft before creating a webhook");
-  const key = "gups_wh_" + hex(crypto.getRandomValues(new Uint8Array(32)));
-  const digest = await sha256Hex(new TextEncoder().encode(key));
+  const { key, digest } = await webhookKey("gups_wh_");
   const action = {
     type: "trigger", project: canonicalUuid(project), name, expected_revision: revision,
     change: { type: "webhook", digest },

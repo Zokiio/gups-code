@@ -48,6 +48,15 @@ export type ClientTelemetrySurface = "desktop" | "cli";
  */
 export type Call =
   | {
+      capabilities: PreviewHostCapabilities;
+      type: "preview_host_attach";
+    }
+  | {
+      outcome: PreviewAutomationOutcome;
+      request_id: string;
+      type: "preview_host_respond";
+    }
+  | {
       event: ClientTelemetryEvent;
       type: "report_product_telemetry";
     }
@@ -258,6 +267,26 @@ export type Call =
     }
   | {
       type: "watch_guest_shares";
+    }
+  | {
+      attachment: string;
+      environment: string;
+      epoch: string;
+      message: string;
+      offset: number;
+      project: string;
+      share: string;
+      thread: string;
+      type: "guest_attachment_read";
+    }
+  | {
+      environment: string;
+      epoch: string;
+      message: string;
+      project: string;
+      share: string;
+      thread: string;
+      type: "guest_attachment_promote";
     }
   | {
       type: "relay_state";
@@ -1144,6 +1173,139 @@ export type Call =
     };
 /**
  * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewOperationKind".
+ */
+export type PreviewOperationKind =
+  | "status"
+  | "open"
+  | "navigate"
+  | "snapshot"
+  | "act"
+  | "evaluate"
+  | "wait_for"
+  | "resize"
+  | "set_appearance"
+  | "dialog"
+  | "list"
+  | "close";
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewAutomationOutcome".
+ */
+export type PreviewAutomationOutcome =
+  | {
+      kind: "status";
+      status: PreviewStatus;
+    }
+  | {
+      kind: "snapshot";
+      snapshot: PreviewSnapshot;
+    }
+  | {
+      kind: "act";
+      selected?: string[] | null;
+    }
+  | {
+      kind: "evaluate";
+      value: unknown;
+    }
+  | {
+      kind: "wait_for";
+    }
+  | {
+      kind: "resize";
+      viewport?: PreviewViewport | null;
+    }
+  | {
+      color_scheme: PreviewColorScheme;
+      kind: "set_appearance";
+    }
+  | {
+      kind: "list";
+      next_cursor?: string | null;
+      revision: number;
+      sessions: PreviewTab[];
+    }
+  | {
+      kind: "empty";
+    }
+  | {
+      error: PreviewAutomationError;
+      kind: "error";
+    };
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewOwner".
+ */
+export type PreviewOwner = "agent" | "human" | "unclaimed";
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewColorScheme".
+ */
+export type PreviewColorScheme = "system" | "light" | "dark";
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewAutomationError".
+ */
+export type PreviewAutomationError =
+  | {
+      code: "unsupported";
+      message: string;
+    }
+  | {
+      code: "no_available_host";
+      message: string;
+    }
+  | {
+      code: "host_disconnected";
+      message: string;
+    }
+  | {
+      code: "timeout";
+      message: string;
+    }
+  | {
+      code: "tab_not_found";
+      message: string;
+    }
+  | {
+      code: "control_interrupted";
+      message: string;
+      reason: PreviewControlReason;
+    }
+  | {
+      code: "invalid_selector";
+      message: string;
+      stale_ref: boolean;
+    }
+  | {
+      code: "target_not_editable";
+      message: string;
+    }
+  | {
+      code: "result_too_large";
+      maximum_bytes: number;
+      message: string;
+    }
+  | {
+      code: "execution_error";
+      message: string;
+    };
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewControlReason".
+ */
+export type PreviewControlReason =
+  | "agent_mismatch"
+  | "unclaimed_tab"
+  | "human_control"
+  | "tab_required"
+  | "closed"
+  | "interrupted"
+  | "dialog_pending"
+  | "tab_limit";
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "ClientTelemetryEvent".
  */
 export type ClientTelemetryEvent =
@@ -1301,6 +1463,7 @@ export type GuestShareOperation =
   | {
       accepted: boolean;
       message: string;
+      queue?: string | null;
       type: "answer";
     };
 /**
@@ -3744,6 +3907,10 @@ export type Trigger =
   | {
       at_ms: number;
       kind: "once";
+    }
+  | {
+      digest?: string | null;
+      kind: "webhook";
     };
 /**
  * This interface was referenced by `Protocol`'s JSON-Schema
@@ -5245,6 +5412,20 @@ export type ScheduleCall =
 export type ServerFrame =
   | {
       body: {
+        host_id: string;
+        id: number;
+      };
+      frame: "preview_host_attached";
+    }
+  | {
+      body: {
+        dispatch: PreviewAutomationDispatch;
+        id: number;
+      };
+      frame: "preview_automation_request";
+    }
+  | {
+      body: {
         environment: string;
         id: number;
         progress?: StartupProgress | null;
@@ -5458,6 +5639,136 @@ export type ServerFrame =
       };
       frame: "terminal_list_changed";
     };
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewOperation".
+ */
+export type PreviewOperation =
+  | {
+      kind: "status";
+      tab_id?: string | null;
+    }
+  | {
+      kind: "open";
+      open?: boolean | null;
+      port?: number | null;
+      profile_id?: string | null;
+      reuse_existing_tab?: boolean | null;
+      tab_id?: string | null;
+      url?: string | null;
+    }
+  | {
+      kind: "navigate";
+      port?: number | null;
+      readiness?: PreviewReadiness | null;
+      tab_id?: string | null;
+      timeout_ms?: number | null;
+      url?: string | null;
+    }
+  | {
+      kind: "snapshot";
+      page_details_required: boolean;
+      pixels_required: boolean;
+      tab_id?: string | null;
+    }
+  | {
+      action: PreviewAction;
+      button?: PreviewMouseButton | null;
+      clear?: boolean | null;
+      click_count?: number | null;
+      delta_x?: number | null;
+      delta_y?: number | null;
+      key?: string | null;
+      kind: "act";
+      locator?: string | null;
+      modifiers?: PreviewModifier[] | null;
+      selector?: string | null;
+      source?: string | null;
+      tab_id?: string | null;
+      target?: string | null;
+      text?: string | null;
+      timeout_ms?: number | null;
+      values?: string[] | null;
+      x?: number | null;
+      y?: number | null;
+    }
+  | {
+      await_promise?: boolean | null;
+      expression: string;
+      kind: "evaluate";
+      tab_id?: string | null;
+    }
+  | {
+      kind: "wait_for";
+      locator?: string | null;
+      selector?: string | null;
+      tab_id?: string | null;
+      text?: string | null;
+      timeout_ms?: number | null;
+      url_includes?: string | null;
+    }
+  | {
+      height?: number | null;
+      kind: "resize";
+      mode: PreviewResizeMode;
+      orientation?: PreviewOrientation | null;
+      preset?: string | null;
+      tab_id?: string | null;
+      timeout_ms?: number | null;
+      width?: number | null;
+    }
+  | {
+      color_scheme: PreviewColorScheme;
+      kind: "set_appearance";
+      tab_id?: string | null;
+    }
+  | {
+      accept: boolean;
+      auth_challenge_id?: string | null;
+      dialog_id?: string | null;
+      kind: "dialog";
+      prompt_text?: string | null;
+      tab_id?: string | null;
+    }
+  | {
+      cursor?: string | null;
+      kind: "list";
+      limit?: number | null;
+    }
+  | {
+      kind: "close";
+      tab_id: string;
+    };
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewReadiness".
+ */
+export type PreviewReadiness = "load" | "domContentLoaded" | "none";
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewAction".
+ */
+export type PreviewAction = "click" | "type" | "hover" | "select" | "drag" | "press" | "scroll";
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewMouseButton".
+ */
+export type PreviewMouseButton = "left" | "middle" | "right";
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewModifier".
+ */
+export type PreviewModifier = "Alt" | "Control" | "Meta" | "Shift";
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewResizeMode".
+ */
+export type PreviewResizeMode = "fill" | "freeform" | "preset";
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewOrientation".
+ */
+export type PreviewOrientation = "portrait" | "landscape";
 /**
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "PortForwardLeaseUpdate".
@@ -6030,6 +6341,9 @@ export type TerminalOpenRefusal = {
  */
 export type Reply =
   | {
+      type: "preview_host_responded";
+    }
+  | {
       type: "product_telemetry_reported";
     }
   | {
@@ -6124,6 +6438,14 @@ export type Reply =
       by: GuestReachBy;
       type: "guest_share_link";
       url: string;
+    }
+  | {
+      chunk: GuestAttachmentChunk;
+      type: "guest_attachment_read";
+    }
+  | {
+      attachments: Attachment[];
+      type: "guest_attachment_promote";
     }
   | {
       state: RelayState;
@@ -11317,6 +11639,137 @@ export interface Version {
 }
 /**
  * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewHostCapabilities".
+ */
+export interface PreviewHostCapabilities {
+  client_id: string;
+  supported_operations: PreviewOperationKind[];
+}
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewStatus".
+ */
+export interface PreviewStatus {
+  available: boolean;
+  control?: PreviewControl | null;
+  default_profile_id?: string | null;
+  dialog?: PreviewDialog | null;
+  load_error?: string | null;
+  loading: boolean;
+  not_visible_reason?: string | null;
+  profile_warning?: string | null;
+  profiles: PreviewProfile[];
+  tab_id?: string | null;
+  tabs: PreviewTab[];
+  title?: string | null;
+  url?: string | null;
+  viewport?: PreviewViewport | null;
+  visible: boolean;
+}
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewControl".
+ */
+export interface PreviewControl {
+  generation: number;
+  owned_by_caller: boolean;
+  owner: PreviewOwner;
+}
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewDialog".
+ */
+export interface PreviewDialog {
+  auth_challenge_id?: string | null;
+  default_value?: string | null;
+  dialog_id?: string | null;
+  dialog_type: string;
+  message: string;
+}
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewProfile".
+ */
+export interface PreviewProfile {
+  id: string;
+  name: string;
+}
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewTab".
+ */
+export interface PreviewTab {
+  opener_tab_id?: string | null;
+  owned_by_caller?: boolean | null;
+  owner?: PreviewOwner | null;
+  profile_id?: string | null;
+  tab_id: string;
+  title?: string | null;
+  url?: string | null;
+  visible?: boolean | null;
+}
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewViewport".
+ */
+export interface PreviewViewport {
+  height: number;
+  width: number;
+}
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewSnapshot".
+ */
+export interface PreviewSnapshot {
+  accessibility_tree: string;
+  action_timeline: PreviewActionEvent[];
+  console_entries: PreviewConsoleEntry[];
+  load_error?: string | null;
+  loading: boolean;
+  network_entries: PreviewNetworkEntry[];
+  screenshot_height?: number | null;
+  screenshot_png_base64?: string | null;
+  screenshot_width?: number | null;
+  title: string;
+  url: string;
+  visible_text: string;
+}
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewActionEvent".
+ */
+export interface PreviewActionEvent {
+  action: string;
+  completed_at?: string | null;
+  error?: string | null;
+  id: string;
+  started_at: string;
+  status: string;
+}
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewConsoleEntry".
+ */
+export interface PreviewConsoleEntry {
+  level: string;
+  source?: string | null;
+  text: string;
+  timestamp: string;
+}
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewNetworkEntry".
+ */
+export interface PreviewNetworkEntry {
+  error_text?: string | null;
+  failed: boolean;
+  method: string;
+  status?: number | null;
+  timestamp: string;
+  url: string;
+}
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "SourceControlRepositoryLookupRequest".
  */
 export interface SourceControlRepositoryLookupRequest {
@@ -11497,6 +11950,7 @@ export interface PeerThreadWaitRequest {
  * via the `definition` "Execution".
  */
 export interface Execution {
+  browser_tools?: boolean;
   /**
    * Omit to inherit the thread's choice or send `default` to clear it. A frozen
    * execution stores the resolved ID, with None for Copilot's built-in agent.
@@ -14365,6 +14819,20 @@ export interface WorkflowSignal {
 }
 /**
  * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "PreviewAutomationDispatch".
+ */
+export interface PreviewAutomationDispatch {
+  agent_session_id: string;
+  operation: PreviewOperation;
+  request_id: string;
+  run: string;
+  tab_id?: string | null;
+  tab_id_explicit: boolean;
+  thread: string;
+  timeout_ms: number;
+}
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "StartupProgress".
  */
 export interface StartupProgress {
@@ -14784,8 +15252,23 @@ export interface GuestSent {
    */
   accepted?: boolean | null;
   at_ms: number;
+  attachments?: GuestAttachment[];
   id: string;
   text: string;
+}
+/**
+ * A file attached to a guest's message.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "GuestAttachment".
+ */
+export interface GuestAttachment {
+  digest: string;
+  id: string;
+  kind: Kind;
+  mime: string;
+  name: string;
+  size: number;
 }
 /**
  * The durable record of one update request.
@@ -15127,6 +15610,18 @@ export interface GuestMessage {
    * HTML. A page shows neither, so a host never sends something they did not see.
    */
   text: string;
+}
+/**
+ * One bounded chunk of a guest's attachment, read by its host.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "GuestAttachmentChunk".
+ */
+export interface GuestAttachmentChunk {
+  attachment: GuestAttachment;
+  bytes: number[];
+  eof: boolean;
+  offset: number;
 }
 /**
  * The daemon's connection to a relay.
@@ -22159,6 +22654,30 @@ export interface ChildCapabilities1 {
   wait?: boolean;
 }
 /**
+ * `POST /api/guest/<share>/attachments/begin`.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "GuestAttachmentBegin".
+ */
+export interface GuestAttachmentBegin {
+  id: string;
+  mime: string;
+  name: string;
+  size: number;
+}
+/**
+ * Reply of `POST /api/guest/<share>/attachments/begin` and
+ * `POST /api/guest/<share>/attachments/<id>/chunk`.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "GuestAttachmentStaged".
+ */
+export interface GuestAttachmentStaged {
+  id: string;
+  offset: number;
+  size: number;
+}
+/**
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "GuestView".
  */
@@ -22191,6 +22710,7 @@ export interface GuestJoin {
  * via the `definition` "GuestSend".
  */
 export interface GuestSend {
+  attachments?: string[];
   id: string;
   text: string;
 }

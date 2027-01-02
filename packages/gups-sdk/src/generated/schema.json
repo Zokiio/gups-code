@@ -1666,6 +1666,43 @@
       "oneOf": [
         {
           "properties": {
+            "capabilities": {
+              "$ref": "#/definitions/PreviewHostCapabilities"
+            },
+            "type": {
+              "const": "preview_host_attach",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "capabilities"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "outcome": {
+              "$ref": "#/definitions/PreviewAutomationOutcome"
+            },
+            "request_id": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": {
+              "const": "preview_host_respond",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "request_id",
+            "outcome"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
             "event": {
               "$ref": "#/definitions/ClientTelemetryEvent"
             },
@@ -2550,6 +2587,103 @@
           },
           "required": [
             "type"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Reads one bounded chunk of a guest's attachment for host preview. Replies\n[`Reply::GuestAttachmentRead`].",
+          "properties": {
+            "attachment": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "environment": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "epoch": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "message": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "offset": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "project": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "share": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "thread": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": {
+              "const": "guest_attachment_read",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "environment",
+            "epoch",
+            "project",
+            "thread",
+            "share",
+            "message",
+            "attachment",
+            "offset"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Verifies and promotes all attachments of a guest message into sealed Core attachments\nfor the thread's project. Idempotent on retry. Replies [`Reply::GuestAttachmentPromote`].",
+          "properties": {
+            "environment": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "epoch": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "message": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "project": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "share": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "thread": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": {
+              "const": "guest_attachment_promote",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "environment",
+            "epoch",
+            "project",
+            "thread",
+            "share",
+            "message"
           ],
           "type": "object"
         },
@@ -17640,6 +17774,9 @@
       "additionalProperties": false,
       "description": "Frozen request. Native fallback is evidence, never a replacement for this selection.",
       "properties": {
+        "browser_tools": {
+          "type": "boolean"
+        },
         "copilot_agent": {
           "description": "Omit to inherit the thread's choice or send `default` to clear it. A frozen\nexecution stores the resolved ID, with None for Copilot's built-in agent.",
           "type": [
@@ -20949,6 +21086,127 @@
       ],
       "type": "string"
     },
+    "GuestAttachment": {
+      "additionalProperties": false,
+      "description": "A file attached to a guest's message.",
+      "properties": {
+        "digest": {
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/Kind"
+        },
+        "mime": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "size": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "mime",
+        "size",
+        "digest"
+      ],
+      "type": "object"
+    },
+    "GuestAttachmentBegin": {
+      "additionalProperties": false,
+      "description": "`POST /api/guest/<share>/attachments/begin`.",
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "mime": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "size": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "mime",
+        "size"
+      ],
+      "type": "object"
+    },
+    "GuestAttachmentChunk": {
+      "description": "One bounded chunk of a guest's attachment, read by its host.",
+      "properties": {
+        "attachment": {
+          "$ref": "#/definitions/GuestAttachment"
+        },
+        "bytes": {
+          "items": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "eof": {
+          "type": "boolean"
+        },
+        "offset": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "attachment",
+        "offset",
+        "bytes",
+        "eof"
+      ],
+      "type": "object"
+    },
+    "GuestAttachmentStaged": {
+      "description": "Reply of `POST /api/guest/<share>/attachments/begin` and\n`POST /api/guest/<share>/attachments/<id>/chunk`.",
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "offset": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "size": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "offset",
+        "size"
+      ],
+      "type": "object"
+    },
     "GuestCut": {
       "additionalProperties": false,
       "description": "A message as the host saw it. One that has changed since does not match.",
@@ -21253,6 +21511,13 @@
       "additionalProperties": false,
       "description": "`POST /api/guest/<share>/messages`. Sending the same ID again changes nothing.",
       "properties": {
+        "attachments": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "type": "array"
+        },
         "id": {
           "format": "uuid",
           "type": "string"
@@ -21280,6 +21545,12 @@
         "at_ms": {
           "format": "int64",
           "type": "integer"
+        },
+        "attachments": {
+          "items": {
+            "$ref": "#/definitions/GuestAttachment"
+          },
+          "type": "array"
         },
         "id": {
           "format": "uuid",
@@ -21493,6 +21764,13 @@
             "message": {
               "format": "uuid",
               "type": "string"
+            },
+            "queue": {
+              "format": "uuid",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "type": {
               "const": "answer",
@@ -32737,6 +33015,1521 @@
       ],
       "type": "object"
     },
+    "PreviewAction": {
+      "enum": [
+        "click",
+        "type",
+        "hover",
+        "select",
+        "drag",
+        "press",
+        "scroll"
+      ],
+      "type": "string"
+    },
+    "PreviewActionEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "completed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "action",
+        "status",
+        "started_at"
+      ],
+      "type": "object"
+    },
+    "PreviewAutomationDispatch": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_session_id": {
+          "type": "string"
+        },
+        "operation": {
+          "$ref": "#/definitions/PreviewOperation"
+        },
+        "request_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "run": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "tab_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tab_id_explicit": {
+          "type": "boolean"
+        },
+        "thread": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "timeout_ms": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "request_id",
+        "thread",
+        "run",
+        "agent_session_id",
+        "tab_id_explicit",
+        "operation",
+        "timeout_ms"
+      ],
+      "type": "object"
+    },
+    "PreviewAutomationError": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "const": "unsupported",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "const": "no_available_host",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "const": "host_disconnected",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "const": "timeout",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "const": "tab_not_found",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "const": "control_interrupted",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "reason": {
+              "$ref": "#/definitions/PreviewControlReason"
+            }
+          },
+          "required": [
+            "code",
+            "message",
+            "reason"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "const": "invalid_selector",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "stale_ref": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "code",
+            "message",
+            "stale_ref"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "const": "target_not_editable",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "const": "result_too_large",
+              "type": "string"
+            },
+            "maximum_bytes": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message",
+            "maximum_bytes"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "const": "execution_error",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "PreviewAutomationOutcome": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "status",
+              "type": "string"
+            },
+            "status": {
+              "$ref": "#/definitions/PreviewStatus"
+            }
+          },
+          "required": [
+            "kind",
+            "status"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "snapshot",
+              "type": "string"
+            },
+            "snapshot": {
+              "$ref": "#/definitions/PreviewSnapshot"
+            }
+          },
+          "required": [
+            "kind",
+            "snapshot"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "act",
+              "type": "string"
+            },
+            "selected": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "evaluate",
+              "type": "string"
+            },
+            "value": true
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "wait_for",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "resize",
+              "type": "string"
+            },
+            "viewport": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/PreviewViewport"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "color_scheme": {
+              "$ref": "#/definitions/PreviewColorScheme"
+            },
+            "kind": {
+              "const": "set_appearance",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "color_scheme"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "list",
+              "type": "string"
+            },
+            "next_cursor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "revision": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "sessions": {
+              "items": {
+                "$ref": "#/definitions/PreviewTab"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "sessions",
+            "revision"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "empty",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "error": {
+              "$ref": "#/definitions/PreviewAutomationError"
+            },
+            "kind": {
+              "const": "error",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "error"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "PreviewColorScheme": {
+      "enum": [
+        "system",
+        "light",
+        "dark"
+      ],
+      "type": "string"
+    },
+    "PreviewConsoleEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "type": "string"
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "text",
+        "timestamp"
+      ],
+      "type": "object"
+    },
+    "PreviewControl": {
+      "additionalProperties": false,
+      "properties": {
+        "generation": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "owned_by_caller": {
+          "type": "boolean"
+        },
+        "owner": {
+          "$ref": "#/definitions/PreviewOwner"
+        }
+      },
+      "required": [
+        "owner",
+        "owned_by_caller",
+        "generation"
+      ],
+      "type": "object"
+    },
+    "PreviewControlReason": {
+      "enum": [
+        "agent_mismatch",
+        "unclaimed_tab",
+        "human_control",
+        "tab_required",
+        "closed",
+        "interrupted",
+        "dialog_pending",
+        "tab_limit"
+      ],
+      "type": "string"
+    },
+    "PreviewDialog": {
+      "additionalProperties": false,
+      "properties": {
+        "auth_challenge_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "default_value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dialog_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dialog_type": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "message",
+        "dialog_type"
+      ],
+      "type": "object"
+    },
+    "PreviewHostCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "client_id": {
+          "type": "string"
+        },
+        "supported_operations": {
+          "items": {
+            "$ref": "#/definitions/PreviewOperationKind"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "supported_operations",
+        "client_id"
+      ],
+      "type": "object"
+    },
+    "PreviewModifier": {
+      "enum": [
+        "Alt",
+        "Control",
+        "Meta",
+        "Shift"
+      ],
+      "type": "string"
+    },
+    "PreviewMouseButton": {
+      "enum": [
+        "left",
+        "middle",
+        "right"
+      ],
+      "type": "string"
+    },
+    "PreviewNetworkEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "error_text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "failed": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "status": {
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "method",
+        "failed",
+        "timestamp"
+      ],
+      "type": "object"
+    },
+    "PreviewOperation": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "status",
+              "type": "string"
+            },
+            "tab_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "open",
+              "type": "string"
+            },
+            "open": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "port": {
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "profile_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "reuse_existing_tab": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "tab_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "navigate",
+              "type": "string"
+            },
+            "port": {
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "readiness": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/PreviewReadiness"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tab_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "timeout_ms": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "snapshot",
+              "type": "string"
+            },
+            "page_details_required": {
+              "type": "boolean"
+            },
+            "pixels_required": {
+              "type": "boolean"
+            },
+            "tab_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "pixels_required",
+            "page_details_required"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "$ref": "#/definitions/PreviewAction"
+            },
+            "button": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/PreviewMouseButton"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "clear": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "click_count": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "delta_x": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "delta_y": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "key": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "const": "act",
+              "type": "string"
+            },
+            "locator": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "modifiers": {
+              "items": {
+                "$ref": "#/definitions/PreviewModifier"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "selector": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tab_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "target": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "text": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "timeout_ms": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "values": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "x": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "y": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "action"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "await_promise": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "expression": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "evaluate",
+              "type": "string"
+            },
+            "tab_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "expression"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "wait_for",
+              "type": "string"
+            },
+            "locator": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "selector": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tab_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "text": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "timeout_ms": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "url_includes": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "height": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "kind": {
+              "const": "resize",
+              "type": "string"
+            },
+            "mode": {
+              "$ref": "#/definitions/PreviewResizeMode"
+            },
+            "orientation": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/PreviewOrientation"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "preset": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tab_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "timeout_ms": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "width": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "mode"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "color_scheme": {
+              "$ref": "#/definitions/PreviewColorScheme"
+            },
+            "kind": {
+              "const": "set_appearance",
+              "type": "string"
+            },
+            "tab_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "color_scheme"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "accept": {
+              "type": "boolean"
+            },
+            "auth_challenge_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dialog_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "const": "dialog",
+              "type": "string"
+            },
+            "prompt_text": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tab_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "accept"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "cursor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "const": "list",
+              "type": "string"
+            },
+            "limit": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "close",
+              "type": "string"
+            },
+            "tab_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "tab_id"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "PreviewOperationKind": {
+      "enum": [
+        "status",
+        "open",
+        "navigate",
+        "snapshot",
+        "act",
+        "evaluate",
+        "wait_for",
+        "resize",
+        "set_appearance",
+        "dialog",
+        "list",
+        "close"
+      ],
+      "type": "string"
+    },
+    "PreviewOrientation": {
+      "enum": [
+        "portrait",
+        "landscape"
+      ],
+      "type": "string"
+    },
+    "PreviewOwner": {
+      "enum": [
+        "agent",
+        "human",
+        "unclaimed"
+      ],
+      "type": "string"
+    },
+    "PreviewProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "PreviewReadiness": {
+      "enum": [
+        "load",
+        "domContentLoaded",
+        "none"
+      ],
+      "type": "string"
+    },
+    "PreviewResizeMode": {
+      "enum": [
+        "fill",
+        "freeform",
+        "preset"
+      ],
+      "type": "string"
+    },
+    "PreviewSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "accessibility_tree": {
+          "type": "string"
+        },
+        "action_timeline": {
+          "items": {
+            "$ref": "#/definitions/PreviewActionEvent"
+          },
+          "type": "array"
+        },
+        "console_entries": {
+          "items": {
+            "$ref": "#/definitions/PreviewConsoleEntry"
+          },
+          "type": "array"
+        },
+        "load_error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "loading": {
+          "type": "boolean"
+        },
+        "network_entries": {
+          "items": {
+            "$ref": "#/definitions/PreviewNetworkEntry"
+          },
+          "type": "array"
+        },
+        "screenshot_height": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "screenshot_png_base64": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "screenshot_width": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "visible_text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "title",
+        "loading",
+        "visible_text",
+        "accessibility_tree",
+        "console_entries",
+        "network_entries",
+        "action_timeline"
+      ],
+      "type": "object"
+    },
+    "PreviewStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "control": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PreviewControl"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "default_profile_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dialog": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PreviewDialog"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "load_error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "loading": {
+          "type": "boolean"
+        },
+        "not_visible_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "profile_warning": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "profiles": {
+          "items": {
+            "$ref": "#/definitions/PreviewProfile"
+          },
+          "type": "array"
+        },
+        "tab_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tabs": {
+          "items": {
+            "$ref": "#/definitions/PreviewTab"
+          },
+          "type": "array"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "viewport": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PreviewViewport"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "visible": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "available",
+        "visible",
+        "loading",
+        "tabs",
+        "profiles"
+      ],
+      "type": "object"
+    },
+    "PreviewTab": {
+      "additionalProperties": false,
+      "properties": {
+        "opener_tab_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owned_by_caller": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PreviewOwner"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "profile_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tab_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "visible": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "tab_id"
+      ],
+      "type": "object"
+    },
+    "PreviewViewport": {
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "width": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "type": "object"
+    },
     "ProbeOutcome": {
       "enum": [
         "connected",
@@ -43188,6 +44981,18 @@
         {
           "properties": {
             "type": {
+              "const": "preview_host_responded",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "type": {
               "const": "product_telemetry_reported",
               "type": "string"
             }
@@ -43578,6 +45383,41 @@
             "type",
             "url",
             "by"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "chunk": {
+              "$ref": "#/definitions/GuestAttachmentChunk"
+            },
+            "type": {
+              "const": "guest_attachment_read",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "chunk"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "attachments": {
+              "items": {
+                "$ref": "#/definitions/Attachment"
+              },
+              "type": "array"
+            },
+            "type": {
+              "const": "guest_attachment_promote",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "attachments"
           ],
           "type": "object"
         },
@@ -49962,6 +51802,67 @@
     },
     "ServerFrame": {
       "oneOf": [
+        {
+          "properties": {
+            "body": {
+              "properties": {
+                "host_id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "id": {
+                  "format": "uint64",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "host_id"
+              ],
+              "type": "object"
+            },
+            "frame": {
+              "const": "preview_host_attached",
+              "type": "string"
+            }
+          },
+          "required": [
+            "frame",
+            "body"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "body": {
+              "properties": {
+                "dispatch": {
+                  "$ref": "#/definitions/PreviewAutomationDispatch"
+                },
+                "id": {
+                  "format": "uint64",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "dispatch"
+              ],
+              "type": "object"
+            },
+            "frame": {
+              "const": "preview_automation_request",
+              "type": "string"
+            }
+          },
+          "required": [
+            "frame",
+            "body"
+          ],
+          "type": "object"
+        },
         {
           "properties": {
             "body": {
@@ -56921,6 +58822,26 @@
           "required": [
             "kind",
             "at_ms"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A client creates the key privately. Agent-created tasks start without a key.",
+          "properties": {
+            "digest": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "const": "webhook",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
           ],
           "type": "object"
         }

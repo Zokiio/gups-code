@@ -21,7 +21,11 @@ function snapshot(input: GuestShareRequest): GuestShareRequest {
     Object.freeze(expected);
     Object.freeze(terms.through);
     Object.freeze(terms);
-  } else if (operation.type === "answer") operation.message = lower(operation.message);
+  } else if (operation.type === "answer") {
+    operation.message = lower(operation.message);
+    if (operation.queue != null) operation.queue = lower(operation.queue);
+    else delete operation.queue;
+  }
   Object.freeze(operation);
   return Object.freeze(request);
 }
@@ -42,7 +46,10 @@ function sameOperation(a: GuestShareOperation, b: GuestShareOperation): boolean 
       && a.terms.title === b.terms.title && a.terms.live === b.terms.live && a.terms.messages === b.terms.messages
       && a.terms.through?.message === b.terms.through?.message && a.terms.through?.revision === b.terms.through?.revision;
   }
-  if (a.type === "answer") return b.type === "answer" && a.message === b.message && a.accepted === b.accepted;
+  if (a.type === "answer") {
+    return b.type === "answer" && a.message === b.message && a.accepted === b.accepted
+      && (a.queue ?? null) === (b.queue ?? null);
+  }
   return a.type === b.type;
 }
 

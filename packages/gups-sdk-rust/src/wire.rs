@@ -2,8 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const SDK_VERSION: &str = "0.1.1-nightly.20261229.91";
-pub const PROTOCOL_MINOR: u16 = 245;
+pub const SDK_VERSION: &str = "0.1.1-nightly.20270102.93";
+pub const PROTOCOL_MINOR: u16 = 250;
 pub const PROTOCOL_MAJOR: u16 = 6;
 pub const MAX_FRAME: usize = 16777216;
 pub const MAX_REQUEST: usize = 4194304;

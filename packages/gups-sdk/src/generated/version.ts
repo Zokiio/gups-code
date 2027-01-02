@@ -493,15 +493,15 @@ const REGISTERED_MINORS: readonly number[] = [
   // 245
   245,
   // 246
-  0,
+  246,
   // 247
-  0,
+  247,
   // 248
-  0,
+  248,
   // 249
-  0,
+  249,
   // 250
-  0,
+  250,
   // 251
   0,
   // 252
@@ -532,6 +532,9 @@ export const ANTIGRAVITY_AUTO_MINOR = 220;
 /** Wire 6.221. Antigravity's recorded workers have launch identities but no addressable sessions. */
 export const ANTIGRAVITY_CHILDREN_FEATURE = "children.antigravity.v1";
 export const ANTIGRAVITY_CHILDREN_MINOR = 221;
+/** Wire 6.249. Enables Antigravity task profiles and explicit Antigravity targets. Existing readers already understand these executions through providers.antigravity.v1. */
+export const ANTIGRAVITY_DELEGATION_FEATURE = "providers.antigravity.delegation.v1";
+export const ANTIGRAVITY_DELEGATION_MINOR = 249;
 /** Wire 6.223. Select a project for Gemini Enterprise with a separate native Google sign-in. */
 export const ANTIGRAVITY_ENTERPRISE_FEATURE = "providers.antigravity-enterprise.v1";
 export const ANTIGRAVITY_ENTERPRISE_MINOR = 223;
@@ -740,6 +743,12 @@ export const GIT_TEXT_GENERATION_MINOR = 128;
 /** Wire 6.166. Opt-in scoped remote grants: grant subjects, resource scopes and operation allowlists. */
 export const GRANTS_SCOPED_FEATURE = "grants.scoped.v1";
 export const GRANTS_SCOPED_MINOR = 166;
+/** Wire 6.248. Guests may attach files to messages, and hosts may preview or promote them into turns. */
+export const GUEST_ATTACHMENTS_FEATURE = "guest_shares.attachments.v1";
+export const GUEST_ATTACHMENTS_MINOR = 248;
+/** Wire 6.247. Answering an accepted guest message may name its queued turn so cancelling that turn marks the message as not sent to the guest. */
+export const GUEST_QUEUED_CANCEL_FEATURE = "guest_shares.queued_cancel.v1";
+export const GUEST_QUEUED_CANCEL_MINOR = 247;
 /** Wire 6.245. A guest link goes through the relay for guest links only if the call says so, which also works while the owner's own relay is away. */
 export const GUEST_RELAY_CHOICE_FEATURE = "guest_shares.relay_choice.v1";
 export const GUEST_RELAY_CHOICE_MINOR = 245;
@@ -897,6 +906,9 @@ export const PEER_THREAD_READS_MINOR = 229;
 export const PLACEMENT_CLOCKS_FEATURE = "catalog.placement-clocks.v1";
 export const PLACEMENT_CLOCKS_MINOR = 137;
 export const PLAN_FEATURE = "content.plan_progress.v1";
+/** Wire 6.250. Browser automation is an explicit opt-in on common executions. */
+export const PREVIEW_AUTOMATION_FEATURE = "preview.automation.v1";
+export const PREVIEW_AUTOMATION_MINOR = 250;
 export const PRICING_MINOR = 27;
 /** Wire 6.162. Opt-in client dimensions and product telemetry forwarding. */
 export const PRODUCT_TELEMETRY_CLIENT_FEATURE = "product.telemetry.v1";
@@ -1142,6 +1154,9 @@ export const SCHEDULES_AGENT_TOOLS_MINOR = 185;
 /** Wire 6.36. Adds schedules and the provider install state read. */
 export const SCHEDULES_FEATURE = "schedules.v1";
 export const SCHEDULES_MINOR = 36;
+/** Wire 6.246. Scheduled tasks can wait for an authenticated HTTP delivery instead of a timer. */
+export const SCHEDULE_WEBHOOKS_FEATURE = "schedules.webhooks.v1";
+export const SCHEDULE_WEBHOOKS_MINOR = 246;
 /** Wire 6.39. Adds interrupted reply status and script receipts. */
 export const SCRIPT_RECEIPTS_FEATURE = "projects.scripts.receipts.v1";
 export const SCRIPT_RECEIPTS_MINOR = 39;
@@ -1398,5 +1413,10 @@ export const PULL_REQUEST_TITLE_CHARS = 256;
 export const PULL_REQUEST_BODY_BYTES = 16384;
 export const PULL_REQUEST_REF_BYTES = 1024;
 export const ATTACHMENT_CHUNK_BYTES = 65536;
+export const GUEST_MESSAGE_MAX_ATTACHMENTS = 4;
+export const GUEST_MESSAGE_MAX_ATTACHMENT_BYTES = 10485760;
+export const GUEST_PENDING_ATTACHMENT_BYTES_LIMIT = 20971520;
+export const GUEST_ATTACHMENT_UPLOAD_CHUNK_BYTES = 524288;
+export const GUEST_ATTACHMENT_READ_CHUNK_BYTES = 65536;
 export const USAGE_PRICING_MAX_MODELS = 256;
 export const FILE_EDIT_DIGEST_PREFIX = "gups.file.edit.v1\u0000";

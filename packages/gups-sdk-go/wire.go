@@ -4,8 +4,8 @@ package gups
 
 import "encoding/json"
 
-const SDKVersion = "0.1.1-nightly.20261229.91"
-const ProtocolMinor = 245
+const SDKVersion = "0.1.1-nightly.20270102.93"
+const ProtocolMinor = 250
 const ProtocolMajor = 6
 const MaxFrame = 16777216
 const MaxRequest = 4194304

@@ -629,6 +629,8 @@ export function validateServerFrame(v: unknown): string | null {
     case "item": return (isUint(b.id) && v_Update(b.update)) ? null : "malformed item body";
     case "loopback_tunnel_state": return (isUint(b.id) && isRec(b.state)) ? null : "malformed loopback_tunnel_state body";
     case "port_forward_lease_update": return (isUint(b.id) && isTagged(b.update)) ? null : "malformed port_forward_lease_update body";
+    case "preview_automation_request": return (isRec(b.dispatch) && isUint(b.id)) ? null : "malformed preview_automation_request body";
+    case "preview_host_attached": return (isStr(b.host_id) && isUint(b.id)) ? null : "malformed preview_host_attached body";
     case "project_clones_item": return (isTagged(b.event) && isUint(b.id)) ? null : "malformed project_clones_item body";
     case "prompt_suggestion": return (isStr(b.environment) && isUint(b.id) && isStr(b.store_epoch) && (b.suggestion === undefined || (b.suggestion === null || isRec(b.suggestion)))) ? null : "malformed prompt_suggestion body";
     case "refused": return (v_ApiError(b.error) && (b.trace_id === undefined || (b.trace_id === null || isStr(b.trace_id)))) ? null : "malformed refused body";

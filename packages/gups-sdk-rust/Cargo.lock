@@ -169,7 +169,7 @@ dependencies = [
 
 [[package]]
 name = "gups-sdk"
-version = "0.1.1-nightly.20261229.91"
+version = "0.1.1-nightly.20270102.93"
 dependencies = [
  "futures-util",
  "rustls",
